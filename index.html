@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intake Risk Checker</title>
+<style>
+  :root {
+    --navy: #215080;
+    --navy-dark: #16375a;
+    --navy-light: #e8eef6;
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #d9dee5;
+    --text: #1c2530;
+    --text-muted: #5a6472;
+    --radius: 8px;
+
+    --risk-low: #2e7d32;
+    --risk-low-bg: #e8f5e9;
+    --risk-medium: #b06d00;
+    --risk-medium-bg: #fff4e0;
+    --risk-high: #c1521b;
+    --risk-high-bg: #fdece2;
+    --risk-critical: #b3261e;
+    --risk-critical-bg: #fbe9e7;
+
+    --sev-critical: #b3261e;
+    --sev-important: #b06d00;
+    --sev-minor: #4a5568;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 20px 28px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    color: #cddaea;
+    max-width: 720px;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: minmax(320px, 460px) 1fr;
+    gap: 24px;
+    padding: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  @media (max-width: 768px) {
+    .app {
+      grid-template-columns: 1fr;
+      padding: 16px;
+      gap: 16px;
+    }
+    header { padding: 16px 18px; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--navy-dark);
+  }
+
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  input[type="password"],
+  input[type="text"] {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #fff;
+    color: var(--text);
+  }
+
+  input[type="password"]:focus,
+  input[type="text"]:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(33, 80, 128, 0.15);
+  }
+
+  .field-hint {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .input-with-toggle {
+    position: relative;
+  }
+
+  .input-with-toggle input {
+    padding-right: 38px;
+  }
+
+  .btn-toggle-visibility {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 1;
+  }
+
+  .btn-toggle-visibility svg { width: 17px; height: 17px; }
+
+  .btn-toggle-visibility:hover { color: var(--navy-dark); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: var(--navy-light);
+    border-radius: 6px;
+  }
+
+  .toggle-row span.toggle-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--navy-dark);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .switch input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #b7c1cc;
+    border-radius: 24px;
+    transition: 0.15s;
+  }
+
+  .slider::before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    border-radius: 50%;
+    transition: 0.15s;
+  }
+
+  .switch input:checked + .slider {
+    background-color: var(--navy);
+  }
+
+  .switch input:checked + .slider::before {
+    transform: translateX(18px);
+  }
+
+  .sample-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .btn-sample {
+    flex: 1 1 auto;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--navy-dark);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .btn-sample:hover {
+    background: var(--navy-light);
+    border-color: var(--navy);
+  }
+
+  .btn-sample.active {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .upload-zone {
+    position: relative;
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+    background: #fbfcfd;
+    transition: border-color 0.12s, background 0.12s;
+  }
+
+  .upload-zone.drag-over {
+    border-color: var(--navy);
+    background: var(--navy-light);
+  }
+
+  .upload-icon {
+    font-size: 1.4rem;
+    margin-bottom: 4px;
+  }
+
+  .upload-zone-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .btn-choose-file {
+    display: inline-block;
+    margin: 8px 0 6px;
+    padding: 6px 14px;
+    background: #fff;
+    border: 1px solid var(--navy);
+    color: var(--navy-dark);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-choose-file:hover { background: var(--navy-light); }
+
+  .upload-types-note {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .file-chip {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--navy-dark);
+  }
+
+  .file-chip.visible { display: flex; }
+
+  .file-chip-name {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    background: var(--navy-light);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .file-chip-remove {
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .file-chip-remove:hover { color: var(--risk-critical); }
+
+  .upload-demo-note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-top: 6px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 300px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    resize: vertical;
+    color: var(--text);
+    background: #fff;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .btn-primary:hover:not(:disabled) { background: var(--navy-dark); }
+
+  .btn-primary:disabled {
+    background: #9aa7b3;
+    cursor: not-allowed;
+  }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 12px;
+    background: var(--risk-critical-bg);
+    border: 1px solid var(--risk-critical);
+    color: var(--risk-critical);
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+
+  .error-box.visible { display: block; }
+
+  /* --- Results panel --- */
+
+  #results-panel {
+    min-height: 300px;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .icon {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+    opacity: 0.6;
+  }
+
+  .loading-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-muted);
+  }
+
+  .loading-state.visible { display: flex; }
+
+  .loading-state .spinner-lg {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--navy-light);
+    border-top-color: var(--navy);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 14px;
+  }
+
+  .results-content { display: none; }
+  .results-content.visible { display: block; }
+
+  .score-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .score-circle {
+    flex-shrink: 0;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-weight: 700;
+    border: 4px solid var(--navy);
+  }
+
+  .score-circle .num { font-size: 1.5rem; line-height: 1; }
+  .score-circle .label { font-size: 0.6rem; font-weight: 600; text-transform: uppercase; opacity: 0.7; }
+
+  .risk-band {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+  }
+
+  .summary-text {
+    font-size: 0.92rem;
+    color: var(--text);
+    margin: 0;
+  }
+
+  .risk-low .risk-band, .risk-low .score-circle { color: var(--risk-low); }
+  .risk-band.risk-low { background: var(--risk-low-bg); color: var(--risk-low); }
+  .score-circle.risk-low { border-color: var(--risk-low); color: var(--risk-low); }
+
+  .risk-band.risk-medium { background: var(--risk-medium-bg); color: var(--risk-medium); }
+  .score-circle.risk-medium { border-color: var(--risk-medium); color: var(--risk-medium); }
+
+  .risk-band.risk-high { background: var(--risk-high-bg); color: var(--risk-high); }
+  .score-circle.risk-high { border-color: var(--risk-high); color: var(--risk-high); }
+
+  .risk-band.risk-critical { background: var(--risk-critical-bg); color: var(--risk-critical); }
+  .score-circle.risk-critical { border-color: var(--risk-critical); color: var(--risk-critical); }
+
+  section.results-section {
+    margin-bottom: 22px;
+  }
+
+  section.results-section:last-child { margin-bottom: 0; }
+
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--navy-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 0 0 10px;
+  }
+
+  .item-card {
+    border: 1px solid var(--border);
+    border-left-width: 4px;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #fbfcfd;
+  }
+
+  .item-card:last-child { margin-bottom: 0; }
+
+  .item-card.sev-critical { border-left-color: var(--sev-critical); }
+  .item-card.sev-important { border-left-color: var(--sev-important); }
+  .item-card.sev-minor { border-left-color: var(--sev-minor); }
+
+  .item-card .item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .item-card .field-name {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  .sev-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 2px 7px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .sev-tag.sev-critical { background: var(--risk-critical-bg); color: var(--sev-critical); }
+  .sev-tag.sev-important { background: var(--risk-medium-bg); color: var(--sev-important); }
+  .sev-tag.sev-minor { background: #eef0f3; color: var(--sev-minor); }
+
+  .item-card .item-body {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .ambiguity-quote {
+    font-style: italic;
+    color: var(--navy-dark);
+    background: var(--navy-light);
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-size: 0.83rem;
+    margin-bottom: 6px;
+    border-left: 3px solid var(--navy);
+  }
+
+  .kv-row {
+    font-size: 0.82rem;
+    margin-top: 3px;
+  }
+
+  .kv-row strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .stage-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: var(--navy-light);
+    color: var(--navy-dark);
+    margin-left: 6px;
+  }
+
+  .questions-block {
+    background: var(--navy-light);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    position: relative;
+  }
+
+  .questions-block ol {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .questions-block li {
+    font-size: 0.86rem;
+    margin-bottom: 8px;
+  }
+
+  .questions-block li:last-child { margin-bottom: 0; }
+
+  .btn-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 7px 14px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-copy:hover { background: var(--navy-dark); }
+
+  .btn-copy.copied { background: var(--risk-low); }
+
+  .empty-list-note {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Intake Risk Checker</h1>
+  <p>Paste a client delivery brief or work order. Get back what's missing, what's ambiguous, a risk score, and the exact questions to send before work starts.</p>
+</header>
+
+<div class="app">
+
+  <!-- LEFT: INPUT -->
+  <div class="panel" id="input-panel">
+    <h2>Intake Brief</h2>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Demo Mode</span>
+      <label class="switch">
+        <input type="checkbox" id="demo-toggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="field" id="api-key-field">
+      <label for="api-key">Anthropic API key</label>
+      <div class="input-with-toggle">
+        <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off">
+        <button type="button" class="btn-toggle-visibility" id="api-key-toggle" aria-label="Show API key"></button>
+      </div>
+      <div class="field-hint">Held in memory for this session only. Never stored, never sent anywhere but api.anthropic.com.</div>
+    </div>
+
+    <div class="field">
+      <label>Sample briefs</label>
+      <div class="sample-buttons">
+        <button type="button" class="btn-sample" data-sample="1">Vague brief</button>
+        <button type="button" class="btn-sample" data-sample="2">Moderate brief</button>
+        <button type="button" class="btn-sample" data-sample="3">Well-formed brief</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Attach a file <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-zone-hint" id="upload-hint">
+          <div class="upload-icon">&#128206;</div>
+          <div>Drag and drop a file here, or</div>
+          <button type="button" class="btn-choose-file" id="choose-file-btn">Choose File</button>
+          <div class="upload-types-note">.txt, .md, .pdf, .png, .jpg, .jpeg, .webp &mdash; up to 5MB</div>
+        </div>
+        <div class="file-chip" id="file-chip">
+          <span class="file-chip-name" id="file-chip-name"></span>
+          <button type="button" class="file-chip-remove" id="file-chip-remove" aria-label="Remove file">&times;</button>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp" style="display:none;">
+      <div class="upload-demo-note" id="upload-demo-note" style="display:none;">Demo Mode turned off &mdash; live analysis needs an API key.</div>
+    </div>
+
+    <div class="field">
+      <label for="brief-input">Paste the brief</label>
+      <textarea id="brief-input" placeholder="Paste the client email, work order, Slack message, or notes here..."></textarea>
+    </div>
+
+    <button type="button" class="btn-primary" id="check-btn">
+      <span id="check-btn-text">Check Brief</span>
+    </button>
+
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <!-- RIGHT: RESULTS -->
+  <div class="panel" id="results-panel">
+    <div class="empty-state" id="empty-state">
+      <div class="icon">&#128203;</div>
+      <div>Paste a brief on the left and click <strong>Check Brief</strong> to see the risk assessment.</div>
+    </div>
+
+    <div class="loading-state" id="loading-state">
+      <div class="spinner-lg"></div>
+      <div>Analyzing intake brief&hellip;</div>
+    </div>
+
+    <div class="results-content" id="results-content"></div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // API key held in a plain JS variable for the session only.
+  // Never written to localStorage / sessionStorage / anywhere persistent.
+  // ---------------------------------------------------------------------
+  var apiKey = "";
+
+  var API_URL = "https://api.anthropic.com/v1/messages";
+  var MODEL = "claude-sonnet-4-6";
+  var MAX_TOKENS = 2000;
+
+  var els = {
+    demoToggle: document.getElementById("demo-toggle"),
+    apiKeyField: document.getElementById("api-key-field"),
+    apiKeyInput: document.getElementById("api-key"),
+    apiKeyToggle: document.getElementById("api-key-toggle"),
+    briefInput: document.getElementById("brief-input"),
+    checkBtn: document.getElementById("check-btn"),
+    checkBtnText: document.getElementById("check-btn-text"),
+    errorBox: document.getElementById("error-box"),
+    emptyState: document.getElementById("empty-state"),
+    loadingState: document.getElementById("loading-state"),
+    resultsContent: document.getElementById("results-content"),
+    sampleButtons: document.querySelectorAll(".btn-sample"),
+    uploadZone: document.getElementById("upload-zone"),
+    uploadHint: document.getElementById("upload-hint"),
+    chooseFileBtn: document.getElementById("choose-file-btn"),
+    fileInput: document.getElementById("file-input"),
+    fileChip: document.getElementById("file-chip"),
+    fileChipName: document.getElementById("file-chip-name"),
+    fileChipRemove: document.getElementById("file-chip-remove"),
+    uploadDemoNote: document.getElementById("upload-demo-note")
+  };
+
+  var activeSampleIndex = null; // tracks which demo sample is currently loaded verbatim
+
+  // attachedFile is null, or one of:
+  //   { kind: "text" }                                          -- content already merged into the textarea
+  //   { kind: "pdf", name, base64 }
+  //   { kind: "image", name, base64, mediaType }
+  var attachedFile = null;
+
+  var MAX_FILE_BYTES = 5 * 1024 * 1024;
+  var TEXT_EXTENSIONS = ["txt", "md"];
+  var IMAGE_MEDIA_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+
+  els.apiKeyInput.addEventListener("input", function (e) {
+    apiKey = e.target.value;
+    hideUploadDemoNote();
+  });
+
+  var EYE_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8 ' +
+    'a21.86 21.86 0 0 1 5.06-6.06M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.82 21.82 0 0 1-3.22 4.55 ' +
+    'M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  els.apiKeyToggle.innerHTML = EYE_ICON;
+
+  els.apiKeyToggle.addEventListener("click", function () {
+    var revealed = els.apiKeyInput.type === "text";
+    els.apiKeyInput.type = revealed ? "password" : "text";
+    els.apiKeyToggle.innerHTML = revealed ? EYE_ICON : EYE_OFF_ICON;
+    els.apiKeyToggle.setAttribute("aria-label", revealed ? "Show API key" : "Hide API key");
+  });
+
+  // -----------------------------------------------------------------------
+  // Demo data — three fictional sample briefs, entirely made up, plus the
+  // exact JSON the checker would return for each. No real client data.
+  // -----------------------------------------------------------------------
+
+  var SAMPLES = {
+    1: {
+      label: "Vague brief",
+      text:
+"Hey team,\n\n" +
+"Quick one — we need the AI dub for the Season 3 finale of \"Emberglass Requiem\" turned around fast. " +
+"Same setup as last season, just reuse the voice model we already have on file for the lead cast. " +
+"Target languages: the usual set — Spanish, French, German. Files are on the shared drive, ask Renata " +
+"if you can't find them. We're tight on time so let's just get moving, use your judgment on anything " +
+"unclear.\n\nThanks,\nOwen"
+    },
+    2: {
+      label: "Moderate brief",
+      text:
+"Subject: AI dub work order — \"Driftwood Static\" S1 EP01-EP06\n\n" +
+"Hi, attaching the work order for the first six episodes of Driftwood Static Season 1.\n\n" +
+"Deliverables: AI-generated dub audio stems (M&E provided) + full lip sync conform pass, ProRes 422 HQ, " +
+"23.976fps.\n" +
+"Languages: LATAM Spanish, Brazilian Portuguese, French (Canada).\n" +
+"Source: video files + English transcript (timed text) attached, glossary of character names attached.\n" +
+"Voice: reuse the trained voice models from the pilot, consent on file with legal for this season.\n" +
+"Style: match the tone of the pilot episode, which the adaptation team already has.\n" +
+"Schedule: standard 10-12 day turnaround per episode block.\n" +
+"Approval: the generated voice pass needs sign-off before we move forward, usual process.\n\n" +
+"Let us know if the timeline works.\n\nBest,\nSonia, Kestrel Path Studios"
+    },
+    3: {
+      label: "Well-formed brief",
+      text:
+"WORK ORDER — Aurelia Pictures\nProject: \"Copperline\" Feature Film — AI Voice Dub + Lip Sync Package\n\n" +
+"1. SOURCE ASSETS\n" +
+"- Picture lock ProRes 4444 master (delivered via Aspera, link below)\n" +
+"- M&E stems, 5.1, 48kHz/24-bit\n" +
+"- Final English dialogue list (timed, .docx) and SRT of English subtitles\n" +
+"- Glossary of proper nouns, character names, and invented terminology (28 entries, attached)\n\n" +
+"2. DELIVERABLE SPEC\n" +
+"- AI-generated dub mix with full lip sync conform: 5.1 + stereo downmix, WAV 48kHz/24-bit, per platform " +
+"delivery spec IMF package\n" +
+"- Timed text: SDH + forced narrative subtitles in SRT and IMSC1.1\n\n" +
+"3. LANGUAGES: German, Italian, Castilian Spanish, Japanese\n\n" +
+"4. VOICE MODEL APPROVAL: Initial voice generation pass reviewed internally by our dub director; client " +
+"sign-off required from Aurelia's dubbing supervisor Elena Rocha before the full lip-sync pass proceeds; " +
+"voice confirmed again at mix review.\n\n" +
+"5. PRONUNCIATION AND KEY NAMES GUIDE: attached PDF with phonetic guidance for the two invented planet " +
+"names and all named characters, flagged as commonly mispronounced by synthetic voice.\n\n" +
+"6. VOICE RIGHTS AND CONSENT: voice models licensed per title for this production only, not perpetual; " +
+"consent documentation on file with Aurelia legal; rights held jointly by Aurelia Pictures and the " +
+"original voice talent's estate per the attached agreement.\n\n" +
+"7. STYLE GUIDE: attached PDF, includes tone notes and honorifics policy for Japanese.\n\n" +
+"8. SCHEDULE: 11-day delivery cycle. Intake complete Oct 3. Adaptation Oct 4-5. Voice generation Oct 6-7. " +
+"Direction and revision Oct 8-9. Mix Oct 10. QC Oct 11-12. Conform Oct 13. Final delivery Oct 14.\n\n" +
+"9. QC / ACCEPTANCE: Full QC per Aurelia's in-house checklist v5 (attached), lip-sync tolerance +/-2 " +
+"frames, loudness to -23 LUFS +/-1.\n\n" +
+"10. APPROVAL WORKFLOW: All language versions require sign-off from Elena Rocha before final delivery, " +
+"per section 4.\n\n" +
+"11. TALENT: Veteran freelance adapters and mix engineers assigned per language, listed in the attached " +
+"roster; each AI-generated voice pass supervised by a freelance dub director per language.\n\n" +
+"12. ACCESS SERVICES: SDH required in all four languages per section 2. No audio description requested " +
+"for this window.\n\n" +
+"13. CONTENT SECURITY: All assets watermarked, forensic watermarking required on screener copies, NDA on " +
+"file with vendor.\n\n" +
+"Contact: Priya Nandakumar, Production Coordinator, priya.n@aurelia-pictures.example"
+    }
+  };
+
+  var DEMO_RESULTS = {
+    1: {
+      "completeness_score": 18,
+      "risk_level": "Critical",
+      "summary": "This brief authorizes reuse of an existing voice model with no rights or consent documentation on file and lacks a pronunciation guide, deliverable spec, or named approver.",
+      "missing": [
+        { "field": "Voice rights and consent documentation", "severity": "critical", "why_it_matters": "\"Reuse the voice model we already have on file\" does not establish whose voice it's based on, the consent scope, whether it's per title or perpetual, or who holds the rights — this is legal exposure, not just a quality risk." },
+        { "field": "Deliverable spec (format, codec, platform delivery spec)", "severity": "critical", "why_it_matters": "Without a defined output format the team could deliver the wrong codec, frame rate, or container and have to redo the export." },
+        { "field": "QC and acceptance criteria", "severity": "critical", "why_it_matters": "No stated bar for lip-sync tolerance, loudness, or review checklist means QC has nothing to check against." },
+        { "field": "Approval workflow and named sign-off owner", "severity": "critical", "why_it_matters": "\"Ping me if anything blocks you\" is not a sign-off process; without a named approver, delivery could stall indefinitely or ship unapproved." },
+        { "field": "Pronunciation and key names guide", "severity": "important", "why_it_matters": "Character, place, and franchise names are exactly what synthetic voice gets wrong silently, with no phonetic guide to catch it before recording." },
+        { "field": "Voice model approval checkpoints", "severity": "important", "why_it_matters": "No stage is defined for reviewing the generated voice, so problems may not surface until far more work has been built on top of it." },
+        { "field": "Source assets", "severity": "important", "why_it_matters": "\"On the shared drive\" is not a confirmed asset location or file manifest." },
+        { "field": "Style guide and tone", "severity": "minor", "why_it_matters": "Finale tone is usually distinct from mid-season tone; \"same setup as last season\" doesn't specify which reference to match." }
+      ],
+      "ambiguities": [
+        { "quote": "reuse the voice model we already have on file", "problem": "Assumes rights and consent were already cleared without documenting scope, term, or ownership.", "resolution": "Confirm the consent scope, whether the license is per title or perpetual, and who holds the rights before generating any new lines." },
+        { "quote": "the usual set — Spanish, French, German", "problem": "Not a confirmed locale list; assuming the wrong variants wastes generation and QC time.", "resolution": "Ask for the exact language and locale codes expected for this finale." },
+        { "quote": "ask Renata if you can't find them", "problem": "Asset location is informal and not confirmed as complete or current.", "resolution": "Request a direct link and a manifest of every file included in the source package." },
+        { "quote": "use your judgment on anything unclear", "problem": "Explicitly defers all spec and voice decisions to the vendor with no fallback approval step.", "resolution": "Clarify which decisions the client wants to review before final delivery, even under time pressure." }
+      ],
+      "rework_risks": [
+        { "risk": "Voice model reused without confirmed consent scope or rights ownership", "likely_stage": "voice generation", "impact": "Legal exposure and a possible full re-generation with a properly licensed voice." },
+        { "risk": "Mispronounced character or franchise names not caught before the voice pass is built out", "likely_stage": "direction and revision", "impact": "Costly re-direction pass across every affected line and language." },
+        { "risk": "No named approver available when the finale dub is ready", "likely_stage": "delivery", "impact": "Finale sits unapproved past the intended release window." }
+      ],
+      "clarifying_questions": [
+        "Whose voice is the model based on, what is the consent scope, and is the license per title or perpetual?",
+        "Who holds the rights to the voice model, and can you share the consent documentation?",
+        "Is there a pronunciation guide for character, place, and franchise names, or should we compile one for your approval?",
+        "What is the full list of target languages and locales for this finale?",
+        "Can you send a confirmed link and file manifest for all source assets?",
+        "Who approves the generated voice, at what stage, and is client sign-off required before the full pass?",
+        "What QC checklist or acceptance criteria should we test against before delivery?"
+      ]
+    },
+    2: {
+      "completeness_score": 61,
+      "risk_level": "Medium",
+      "summary": "A reasonably complete work order with clear deliverables, languages, and consent-on-file, but the voice approval language is vague enough to cause rework late in the schedule.",
+      "missing": [
+        { "field": "QC and acceptance criteria", "severity": "critical", "why_it_matters": "No lip-sync tolerance, loudness target, or review checklist is defined for the conform pass." },
+        { "field": "Pronunciation and key names guide", "severity": "important", "why_it_matters": "A character glossary is attached, but no phonetic guidance is mentioned, which is what synthetic voice gets wrong silently." },
+        { "field": "Approval workflow and named sign-off owner", "severity": "important", "why_it_matters": "\"Sign-off before we move forward\" references a process but names no specific approver." },
+        { "field": "Content security handling", "severity": "minor", "why_it_matters": "No mention of watermarking, NDAs, or screener handling for pre-release episodes." }
+      ],
+      "ambiguities": [
+        { "quote": "the generated voice pass needs sign-off before we move forward, usual process", "problem": "Doesn't specify who approves the generated voice, at what stage, or whether client sign-off is required before the full lip sync pass — as opposed to internal review only.", "resolution": "Confirm the named approver, the exact checkpoint stage, and whether the client must approve before the full pass proceeds." },
+        { "quote": "consent on file with legal for this season", "problem": "States that consent exists but not its scope — which voices, per title or perpetual, or who holds the rights.", "resolution": "Request the actual consent documentation and confirm scope and term before voice generation begins." },
+        { "quote": "match the tone of the pilot episode, which the adaptation team already has", "problem": "Assumes the vendor already has access to a reference asset that hasn't been shared in this brief.", "resolution": "Confirm whether the pilot reference will be sent, and in what format." }
+      ],
+      "rework_risks": [
+        { "risk": "Voice approval checkpoint undefined, so the client flags issues only after the full mix is built", "likely_stage": "direction and revision", "impact": "Rework cascades back through mix and conform, eating into the 10-12 day cycle." },
+        { "risk": "Mispronounced names surface during QC with no phonetic guide to check against", "likely_stage": "QC", "impact": "Re-generation and re-direction of affected lines late in the schedule." },
+        { "risk": "Tone mismatch if the pilot reference isn't actually shared with the adaptation team", "likely_stage": "adaptation", "impact": "Scripts adapted against the wrong tone reference, requiring rework before voice generation." }
+      ],
+      "clarifying_questions": [
+        "Who specifically approves the generated voice pass, and at what stage in the pipeline?",
+        "Is client sign-off required before the full lip sync pass proceeds, or only for the initial voice generation pass?",
+        "Can you share the actual consent documentation for the reused voice models, including scope and term?",
+        "Is there a pronunciation guide for character names, or should we build one from the attached glossary?",
+        "What lip-sync tolerance and loudness targets should we QC against before delivery?",
+        "Can you send the pilot episode reference file directly?"
+      ]
+    },
+    3: {
+      "completeness_score": 96,
+      "risk_level": "Low",
+      "summary": "A well-specified work order covering assets, deliverables, voice rights, pronunciation, approval checkpoints, and QC — ready for kickoff with only a minor clarification.",
+      "missing": [
+        { "field": "Contingency plan for voice unavailability", "severity": "minor", "why_it_matters": "No fallback is stated if the licensed voice talent becomes unavailable mid-production." }
+      ],
+      "ambiguities": [
+        { "quote": "No audio description requested for this window", "problem": "Implies AD may be requested in a future window but doesn't confirm whether that's already planned.", "resolution": "Confirm whether audio description will be commissioned separately later, so capacity can be planned." }
+      ],
+      "rework_risks": [
+        { "risk": "Internal dub director review gets skipped and the client sees the voice pass first", "likely_stage": "direction and revision", "impact": "Client feedback arrives late enough to disrupt the mix schedule." }
+      ],
+      "clarifying_questions": [
+        "Is there a fallback plan if the licensed voice talent becomes unavailable during the 11-day cycle?",
+        "Is audio description planned for a future delivery window we should budget capacity for?"
+      ]
+    }
+  };
+
+  // -----------------------------------------------------------------------
+  // Sample button wiring
+  // -----------------------------------------------------------------------
+
+  els.sampleButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var idx = btn.getAttribute("data-sample");
+      els.briefInput.value = SAMPLES[idx].text;
+      activeSampleIndex = idx;
+      updateActiveSampleButton();
+      hideError();
+    });
+  });
+
+  els.briefInput.addEventListener("input", function () {
+    activeSampleIndex = null;
+    updateActiveSampleButton();
+  });
+
+  function updateActiveSampleButton() {
+    els.sampleButtons.forEach(function (btn) {
+      var idx = btn.getAttribute("data-sample");
+      btn.classList.toggle("active", idx === activeSampleIndex);
+    });
+  }
+
+  // -----------------------------------------------------------------------
+  // File upload — drag and drop zone plus Choose File button.
+  // Text files load straight into the textarea. PDFs and images are read
+  // as base64 and sent alongside the textarea text as native document /
+  // image content blocks. Only one file may be attached at a time.
+  // -----------------------------------------------------------------------
+
+  function classifyFile(file) {
+    var ext = (file.name || "").split(".").pop().toLowerCase();
+    if (TEXT_EXTENSIONS.indexOf(ext) !== -1) return { kind: "text" };
+    if (ext === "pdf") return { kind: "pdf", mediaType: "application/pdf" };
+    if (IMAGE_MEDIA_TYPES[ext]) return { kind: "image", mediaType: IMAGE_MEDIA_TYPES[ext] };
+    return null;
+  }
+
+  function handleFile(file) {
+    hideError();
+    if (!file) return;
+
+    if (file.size > MAX_FILE_BYTES) {
+      showError("\"" + file.name + "\" is over the 5MB limit. Choose a smaller file.");
+      return;
+    }
+
+    var info = classifyFile(file);
+    if (!info) {
+      showError("Unsupported file type. Use .txt, .md, .pdf, .png, .jpg, .jpeg, or .webp.");
+      return;
+    }
+
+    if (els.demoToggle.checked) {
+      turnOffDemoModeForUpload();
+    }
+
+    if (info.kind === "text") {
+      var textReader = new FileReader();
+      textReader.onload = function (e) {
+        els.briefInput.value = e.target.result;
+        activeSampleIndex = null;
+        updateActiveSampleButton();
+        attachedFile = { kind: "text", name: file.name };
+        showFileChip(file.name);
+      };
+      textReader.onerror = function () {
+        showError("Could not read \"" + file.name + "\".");
+      };
+      textReader.readAsText(file);
+    } else {
+      var binReader = new FileReader();
+      binReader.onload = function (e) {
+        var base64 = String(e.target.result).split(",")[1] || "";
+        attachedFile = { kind: info.kind, name: file.name, mediaType: info.mediaType, base64: base64 };
+        showFileChip(file.name);
+      };
+      binReader.onerror = function () {
+        showError("Could not read \"" + file.name + "\".");
+      };
+      binReader.readAsDataURL(file);
+    }
+  }
+
+  function showFileChip(name) {
+    els.fileChipName.textContent = name;
+    els.fileChip.classList.add("visible");
+    els.uploadHint.style.display = "none";
+  }
+
+  function removeFile() {
+    attachedFile = null;
+    els.fileChip.classList.remove("visible");
+    els.uploadHint.style.display = "";
+    els.fileInput.value = "";
+  }
+
+  function turnOffDemoModeForUpload() {
+    els.demoToggle.checked = false;
+    els.apiKeyField.style.display = "block";
+    els.uploadDemoNote.style.display = "block";
+    els.apiKeyInput.focus();
+  }
+
+  function hideUploadDemoNote() {
+    els.uploadDemoNote.style.display = "none";
+  }
+
+  els.chooseFileBtn.addEventListener("click", function () {
+    els.fileInput.click();
+  });
+
+  els.fileInput.addEventListener("change", function () {
+    handleFile(els.fileInput.files[0]);
+  });
+
+  els.fileChipRemove.addEventListener("click", function () {
+    removeFile();
+  });
+
+  els.uploadZone.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    els.uploadZone.classList.add("drag-over");
+  });
+
+  els.uploadZone.addEventListener("dragleave", function () {
+    els.uploadZone.classList.remove("drag-over");
+  });
+
+  els.uploadZone.addEventListener("drop", function (e) {
+    e.preventDefault();
+    els.uploadZone.classList.remove("drag-over");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // Demo mode toggle
+  // -----------------------------------------------------------------------
+
+  els.demoToggle.addEventListener("change", function () {
+    var demoOn = els.demoToggle.checked;
+    els.apiKeyField.style.display = demoOn ? "none" : "block";
+    hideUploadDemoNote();
+    hideError();
+  });
+
+  // -----------------------------------------------------------------------
+  // Check button
+  // -----------------------------------------------------------------------
+
+  els.checkBtn.addEventListener("click", function () {
+    var briefText = els.briefInput.value.trim();
+    var hasFileAttachment = !!attachedFile && (attachedFile.kind === "pdf" || attachedFile.kind === "image");
+
+    if (!briefText && !hasFileAttachment) {
+      showError("Paste a brief or attach a file before checking.");
+      return;
+    }
+
+    if (els.demoToggle.checked) {
+      runDemo(briefText);
+      return;
+    }
+
+    if (!apiKey.trim()) {
+      showError("Enter your Anthropic API key, or switch on Demo Mode to try it without one.");
+      return;
+    }
+
+    runLiveCheck(briefText, hasFileAttachment ? attachedFile : null);
+  });
+
+  function runDemo(briefText) {
+    hideError();
+    setLoading(true);
+
+    // Simulate a short delay so the loading state is visible, then show the
+    // canned result that matches the loaded sample (defaulting to sample 1
+    // if the user typed/pasted their own text while Demo Mode was on).
+    window.setTimeout(function () {
+      var idx = activeSampleIndex || "1";
+      setLoading(false);
+      renderResults(DEMO_RESULTS[idx]);
+    }, 500);
+  }
+
+  // -----------------------------------------------------------------------
+  // Live API call
+  // -----------------------------------------------------------------------
+
+  var SYSTEM_PROMPT = [
+    "You are an intake risk checker for a media localization production team.",
+    "You will be given a raw, possibly messy pasted client delivery brief, work order, email, or Slack message.",
+    "Analyze it for completeness and ambiguity before work begins.",
+    "",
+    "Check specifically for these intake fields: source assets (video, audio stems, scripts, timed text); " +
+      "deliverable spec (formats, codecs, platform delivery spec); languages and locales; glossary and key " +
+      "names/phrases list; style guide and tone; deadline and intermediate milestones; QC and acceptance " +
+      "criteria; approval workflow and a named sign-off owner; talent and casting requirements for dub; " +
+      "access services requirements (SDH, audio description); content security handling; voice model " +
+      "approval checkpoints (who approves the generated voice, at what stage, and whether client sign-off " +
+      "is required before the full pass); pronunciation and key names guide (phonetic guidance for names, " +
+      "places, and franchise terms, which synthetic voice gets wrong silently); voice rights and consent " +
+      "documentation (whose voice the model is based on, the consent scope, whether it is per title or " +
+      "perpetual, and who holds the rights).",
+    "",
+    "A missing answer on voice rights and consent documentation is always critical severity — it is legal " +
+      "exposure, not just a quality risk.",
+    "",
+    "Respond with ONLY a single JSON object matching exactly this shape, with no prose before or after it, " +
+      "and no markdown code fences:",
+    "",
+    "{",
+    '  "completeness_score": 0-100,',
+    '  "risk_level": "Low" | "Medium" | "High" | "Critical",',
+    '  "summary": "one sentence",',
+    '  "missing": [',
+    '    { "field": "", "severity": "critical|important|minor", "why_it_matters": "" }',
+    "  ],",
+    '  "ambiguities": [',
+    '    { "quote": "exact phrase from the brief", "problem": "", "resolution": "" }',
+    "  ],",
+    '  "rework_risks": [',
+    '    { "risk": "", "likely_stage": "intake|adaptation|voice generation|direction and revision|mix|QC|conform|delivery", "impact": "" }',
+    "  ],",
+    '  "clarifying_questions": [ "" ]',
+    "}",
+    "",
+    "The \"missing\" array should be ordered critical severity first. Quotes in \"ambiguities\" must be exact " +
+      "substrings copied from the brief. Base the risk_level and completeness_score on how much of the checked " +
+      "field list is actually present and unambiguous in the brief."
+  ].join("\n");
+
+  function buildMessageContent(briefText, file) {
+    if (!file) return briefText;
+
+    var blocks = [];
+    if (briefText) blocks.push({ type: "text", text: briefText });
+
+    if (file.kind === "pdf") {
+      blocks.push({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: file.base64 }
+      });
+    } else if (file.kind === "image") {
+      blocks.push({
+        type: "image",
+        source: { type: "base64", media_type: file.mediaType, data: file.base64 }
+      });
+    }
+
+    return blocks;
+  }
+
+  function runLiveCheck(briefText, file) {
+    hideError();
+    setLoading(true);
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey.trim(),
+        "anthropic-version": "2023-06-01",
+        // Required to allow this request to be sent directly from a browser
+        // (BYOK, no backend proxy) rather than from a server.
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: SYSTEM_PROMPT,
+        messages: [
+          { role: "user", content: buildMessageContent(briefText, file) }
+        ]
+      })
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok) {
+            var msg = (data && data.error && data.error.message) || ("Request failed with status " + response.status);
+            throw new Error(msg);
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        var textBlock = null;
+        if (data.content && data.content.length) {
+          for (var i = 0; i < data.content.length; i++) {
+            if (data.content[i].type === "text") {
+              textBlock = data.content[i].text;
+              break;
+            }
+          }
+        }
+
+        if (!textBlock) {
+          throw new Error("The model returned no text content to parse.");
+        }
+
+        var parsed = parseModelJson(textBlock);
+        setLoading(false);
+        renderResults(parsed);
+      })
+      .catch(function (err) {
+        setLoading(false);
+        showError(describeError(err));
+      });
+  }
+
+  function parseModelJson(raw) {
+    var cleaned = raw.trim();
+    // Defensive: strip markdown code fences if the model added them anyway.
+    if (cleaned.indexOf("```") === 0) {
+      cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    }
+    try {
+      return JSON.parse(cleaned);
+    } catch (e) {
+      throw new Error("Could not parse the model's response as JSON. It may have included extra text.");
+    }
+  }
+
+  function describeError(err) {
+    if (err instanceof TypeError) {
+      return "Network error — could not reach the Anthropic API. Check your connection and try again.";
+    }
+    return err && err.message ? err.message : "Something went wrong while checking this brief.";
+  }
+
+  // -----------------------------------------------------------------------
+  // UI state helpers
+  // -----------------------------------------------------------------------
+
+  function setLoading(isLoading) {
+    els.checkBtn.disabled = isLoading;
+    els.checkBtnText.textContent = isLoading ? "Checking…" : "Check Brief";
+
+    if (isLoading) {
+      var s = document.createElement("span");
+      s.className = "spinner";
+      s.id = "btn-spinner";
+      els.checkBtn.appendChild(s);
+      els.emptyState.style.display = "none";
+      els.resultsContent.classList.remove("visible");
+      els.loadingState.classList.add("visible");
+    } else {
+      var existing = document.getElementById("btn-spinner");
+      if (existing) existing.remove();
+      els.loadingState.classList.remove("visible");
+    }
+  }
+
+  function showError(msg) {
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.add("visible");
+  }
+
+  function hideError() {
+    els.errorBox.classList.remove("visible");
+    els.errorBox.textContent = "";
+  }
+
+  // -----------------------------------------------------------------------
+  // Results rendering
+  // -----------------------------------------------------------------------
+
+  var SEVERITY_ORDER = { critical: 0, important: 1, minor: 2 };
+  var SEVERITY_LABEL = { critical: "Critical", important: "Important", minor: "Minor" };
+
+  function riskClass(level) {
+    var l = (level || "").toLowerCase();
+    if (l === "low") return "risk-low";
+    if (l === "medium") return "risk-medium";
+    if (l === "high") return "risk-high";
+    return "risk-critical";
+  }
+
+  function el(tag, className, text) {
+    var e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function renderResults(data) {
+    els.emptyState.style.display = "none";
+    els.resultsContent.innerHTML = "";
+
+    var rClass = riskClass(data.risk_level);
+
+    // --- Score header ---
+    var header = el("div", "score-header " + rClass);
+
+    var circle = el("div", "score-circle " + rClass);
+    circle.appendChild(el("div", "num", String(data.completeness_score != null ? data.completeness_score : "?")));
+    circle.appendChild(el("div", "label", "SCORE"));
+    header.appendChild(circle);
+
+    var headerText = el("div");
+    headerText.appendChild(el("div", "risk-band " + rClass, (data.risk_level || "Unknown") + " Risk"));
+    headerText.appendChild(el("p", "summary-text", data.summary || ""));
+    header.appendChild(headerText);
+
+    els.resultsContent.appendChild(header);
+
+    // --- Missing items, grouped by severity, critical first ---
+    var missingSection = el("section", "results-section");
+    missingSection.appendChild(el("h3", "section-title", "Missing"));
+
+    var missing = (data.missing || []).slice().sort(function (a, b) {
+      var sa = SEVERITY_ORDER[a.severity] != null ? SEVERITY_ORDER[a.severity] : 3;
+      var sb = SEVERITY_ORDER[b.severity] != null ? SEVERITY_ORDER[b.severity] : 3;
+      return sa - sb;
+    });
+
+    if (missing.length === 0) {
+      missingSection.appendChild(el("div", "empty-list-note", "Nothing flagged as missing."));
+    } else {
+      missing.forEach(function (item) {
+        var sevKey = SEVERITY_ORDER[item.severity] != null ? item.severity : "minor";
+        var card = el("div", "item-card sev-" + sevKey);
+        var top = el("div", "item-top");
+        top.appendChild(el("span", "field-name", item.field || ""));
+        top.appendChild(el("span", "sev-tag sev-" + sevKey, SEVERITY_LABEL[sevKey] || item.severity || ""));
+        card.appendChild(top);
+        card.appendChild(el("div", "item-body", item.why_it_matters || ""));
+        missingSection.appendChild(card);
+      });
+    }
+    els.resultsContent.appendChild(missingSection);
+
+    // --- Ambiguities ---
+    var ambigSection = el("section", "results-section");
+    ambigSection.appendChild(el("h3", "section-title", "Ambiguities"));
+
+    var ambiguities = data.ambiguities || [];
+    if (ambiguities.length === 0) {
+      ambigSection.appendChild(el("div", "empty-list-note", "No ambiguous phrasing flagged."));
+    } else {
+      ambiguities.forEach(function (item) {
+        var card = el("div", "item-card sev-important");
+        card.appendChild(el("div", "ambiguity-quote", "“" + (item.quote || "") + "”"));
+        var problem = el("div", "kv-row");
+        var problemStrong = el("strong", null, "Problem: ");
+        problem.appendChild(problemStrong);
+        problem.appendChild(document.createTextNode(item.problem || ""));
+        card.appendChild(problem);
+        var resolution = el("div", "kv-row");
+        var resStrong = el("strong", null, "Resolution: ");
+        resolution.appendChild(resStrong);
+        resolution.appendChild(document.createTextNode(item.resolution || ""));
+        card.appendChild(resolution);
+        ambigSection.appendChild(card);
+      });
+    }
+    els.resultsContent.appendChild(ambigSection);
+
+    // --- Rework risks ---
+    var riskSection = el("section", "results-section");
+    riskSection.appendChild(el("h3", "section-title", "Rework Risks"));
+
+    var risks = data.rework_risks || [];
+    if (risks.length === 0) {
+      riskSection.appendChild(el("div", "empty-list-note", "No specific rework risks identified."));
+    } else {
+      risks.forEach(function (item) {
+        var card = el("div", "item-card sev-minor");
+        var top = el("div", "item-top");
+        top.appendChild(el("span", "field-name", item.risk || ""));
+        if (item.likely_stage) {
+          top.appendChild(el("span", "stage-tag", item.likely_stage));
+        }
+        card.appendChild(top);
+        card.appendChild(el("div", "item-body", item.impact || ""));
+        riskSection.appendChild(card);
+      });
+    }
+    els.resultsContent.appendChild(riskSection);
+
+    // --- Clarifying questions (copy-ready) ---
+    var qSection = el("section", "results-section");
+    qSection.appendChild(el("h3", "section-title", "Clarifying Questions"));
+
+    var questions = data.clarifying_questions || [];
+    var qBlock = el("div", "questions-block");
+    var ol = el("ol");
+    questions.forEach(function (q) {
+      ol.appendChild(el("li", null, q));
+    });
+    qBlock.appendChild(ol);
+
+    var copyBtn = el("button", "btn-copy", "Copy Questions");
+    copyBtn.type = "button";
+    copyBtn.addEventListener("click", function () {
+      var text = questions.map(function (q, i) { return (i + 1) + ". " + q; }).join("\n");
+      copyToClipboard(text, copyBtn);
+    });
+    qBlock.appendChild(copyBtn);
+
+    qSection.appendChild(qBlock);
+    els.resultsContent.appendChild(qSection);
+
+    els.resultsContent.classList.add("visible");
+  }
+
+  function copyToClipboard(text, btn) {
+    var onDone = function () {
+      var original = "Copy Questions";
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      window.setTimeout(function () {
+        btn.textContent = original;
+        btn.classList.remove("copied");
+      }, 1500);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone, function () {
+        fallbackCopy(text, onDone);
+      });
+    } else {
+      fallbackCopy(text, onDone);
+    }
+  }
+
+  function fallbackCopy(text, onDone) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+    onDone();
+  }
+
+})();
+</script>
+
+</body>
+</html>
