@@ -736,7 +736,7 @@
 
   var API_URL = "https://api.anthropic.com/v1/messages";
   var MODEL = "claude-sonnet-4-6";
-  var MAX_TOKENS = 2000;
+  var MAX_TOKENS = 8000;
 
   var els = {
     demoToggle: document.getElementById("demo-toggle"),
@@ -1190,8 +1190,12 @@
       "field list is actually present and unambiguous in the brief."
   ].join("\n");
 
+  var RESPONSE_FORMAT_INSTRUCTION =
+    "Your reply must begin with \"{\" and end with \"}\". No preamble, no explanation, and no " +
+    "markdown code fences — output nothing but the raw JSON object.";
+
   function buildMessageContent(briefText, file) {
-    if (!file) return briefText;
+    if (!file) return briefText + "\n\n" + RESPONSE_FORMAT_INSTRUCTION;
 
     var blocks = [];
     if (briefText) blocks.push({ type: "text", text: briefText });
@@ -1207,6 +1211,8 @@
         source: { type: "base64", media_type: file.mediaType, data: file.base64 }
       });
     }
+
+    blocks.push({ type: "text", text: RESPONSE_FORMAT_INSTRUCTION });
 
     return blocks;
   }
@@ -1254,11 +1260,18 @@
           }
         }
 
-        if (!textBlock) {
+        if (textBlock === null) {
           throw new Error("The model returned no text content to parse.");
         }
 
-        var parsed = parseModelJson(textBlock);
+        var parsed;
+        try {
+          parsed = parseModelJson(textBlock);
+        } catch (e) {
+          console.error("Could not parse model response as JSON. Raw response:", textBlock);
+          throw new Error("Could not parse the model's response as JSON. First 200 characters: " + textBlock.slice(0, 200));
+        }
+
         setLoading(false);
         renderResults(parsed);
       })
@@ -1271,14 +1284,17 @@
   function parseModelJson(raw) {
     var cleaned = raw.trim();
     // Defensive: strip markdown code fences if the model added them anyway.
-    if (cleaned.indexOf("```") === 0) {
-      cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+
+    // Defensive: extract from the first opening brace to the last closing
+    // brace, in case the model added any stray preamble or trailing text.
+    var start = cleaned.indexOf("{");
+    var end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end !== -1 && end > start) {
+      cleaned = cleaned.substring(start, end + 1);
     }
-    try {
-      return JSON.parse(cleaned);
-    } catch (e) {
-      throw new Error("Could not parse the model's response as JSON. It may have included extra text.");
-    }
+
+    return JSON.parse(cleaned);
   }
 
   function describeError(err) {

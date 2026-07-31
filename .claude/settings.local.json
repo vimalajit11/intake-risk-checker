@@ -5,7 +5,8 @@
       "Bash(node -e ' *)",
       "Bash(node *)",
       "Bash(curl -s http://localhost:8000/index.html)",
-      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:8000/index.html)"
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:8000/index.html)",
+      "Read(//home/vimalajit11/projects/sla-risk-flagger/**)"
     ]
   }
 }
